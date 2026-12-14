@@ -200,21 +200,88 @@ Serial monitor: `pio device monitor -b 115200`
 ### Prerequisites
 
 - [PlatformIO Core](https://platformio.org/install/cli) (`pio`) or the PlatformIO IDE extension
-- USB-C cable for the ELEGOO board (CP2102 driver if needed)
-
-### Compile
+- USB-C cable for the ELEGOO board (CP2102 driver if needed — see OS notes below)
 
 ```bash
-pio run
+# Example install (Linux / macOS)
+pip install --user platformio
+# ensure ~/.local/bin (or your pip user bin) is on PATH, then:
+pio --version
 ```
 
-### Upload
+### One-command build package (recommended)
+
+Builds with `pio run` and copies flashable artifacts into `dist/` (plus a stamped subfolder). Source of truth remains `.pio/build/esp32dev/`.
 
 ```bash
-pio run -t upload
+# Linux / macOS
+chmod +x scripts/*.sh   # once
+./scripts/build.sh
 ```
 
-If the upload hangs at the connect step, hold **BOOT** as described above.
+```powershell
+# Windows PowerShell
+.\scripts\build.ps1
+```
+
+Outputs:
+
+| Path | Contents |
+| --- | --- |
+| `dist/firmware.bin` | Latest app image (also under `.pio/build/esp32dev/firmware.bin`) |
+| `dist/bootloader.bin` | Bootloader (when produced) |
+| `dist/partitions.bin` | Partition table (when produced) |
+| `dist/cartlights-esp32dev-<UTC>/` | Timestamped copy + `MANIFEST.txt` |
+
+Raw PlatformIO tree: `.pio/build/esp32dev/` (gitignored). Override env with `ENV=esp32dev` / `$env:ENV`.
+
+### USB flash (recommended)
+
+Auto-detects a serial port, or use `PORT=` / `$env:PORT`. Uses `pio run -t upload`.
+
+```bash
+# Linux / macOS
+./scripts/flash.sh              # auto-detect port
+./scripts/flash.sh --dry-run    # print port + command only (no flash)
+PORT=/dev/ttyUSB0 ./scripts/flash.sh
+./scripts/flash.sh --monitor    # flash then serial monitor @ 115200
+```
+
+```powershell
+# Windows PowerShell
+.\scripts\flash.ps1
+.\scripts\flash.ps1 -DryRun
+$env:PORT = "COM3"; .\scripts\flash.ps1
+.\scripts\flash.ps1 -Monitor
+```
+
+### Manual PlatformIO commands
+
+```bash
+pio run                         # compile
+pio run -t upload               # flash (auto port)
+pio run -t upload --upload-port /dev/ttyUSB0
+pio device list                 # list serial ports
+pio device monitor -b 115200
+```
+
+### OS notes (serial port + drivers)
+
+| OS | Typical port | Notes |
+| --- | --- | --- |
+| **Linux** | `/dev/ttyUSB0` (CP2102) or `/dev/ttyACM0` | May need `sudo usermod -aG dialout $USER` then re-login. Kernel module `cp210x`. |
+| **macOS** | `/dev/cu.SLAB_USBtoUART` or `/dev/cu.usbserial-*` | Install [Silicon Labs CP210x VCP drivers](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers) if the port is missing. Prefer `cu.*` over `tty.*`. |
+| **Windows** | `COM3`, `COM4`, … | Install CP210x drivers if Device Manager shows an unknown USB device. Use `PORT=COMx`. |
+
+List ports anytime with `pio device list`.
+
+### ELEGOO BOOT hold tip
+
+Auto-reset usually works. **If upload stalls** at connecting / writing:
+
+1. Start flash (`./scripts/flash.sh` or `pio run -t upload`)
+2. When it waits for the port, **hold BOOT**
+3. Keep holding until flashing starts (or briefly press **EN** while holding **BOOT**, release **EN**, then release **BOOT**)
 
 ### Change board / pins
 
@@ -227,9 +294,12 @@ If the upload hangs at the connect step, hold **BOOT** as described above.
 ## Project layout
 
 ```
-platformio.ini      # env: esp32dev, FastLED dependency
-include/config.h    # pins, LED count, power, colors, timing
-src/main.cpp        # button, modes, NVS, animations
+platformio.ini          # env: esp32dev, FastLED dependency
+include/config.h        # pins, LED count, power, colors, timing
+src/main.cpp            # button, modes, NVS, animations
+scripts/build.sh|.ps1   # pio run + dist/ flash package
+scripts/flash.sh|.ps1   # USB upload (PORT= override / auto-detect)
+dist/                   # build outputs (gitignored)
 ```
 
 ---
