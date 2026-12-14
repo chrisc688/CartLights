@@ -15,12 +15,15 @@ enum Mode : uint8_t {
   MODE_COLOR_CHASE,
   MODE_TWINKLE,
   MODE_BREATHE,
+  MODE_CHRISTMAS,
+  MODE_HALLOWEEN,
   MODE_COUNT
 };
 
 static const char *const MODE_NAMES[MODE_COUNT] = {
     "Off",         "Warm White", "Solid Color", "Rainbow",
-    "Color Chase", "Twinkle",    "Breathe",
+    "Color Chase", "Twinkle",    "Breathe",     "Christmas",
+    "Halloween",
 };
 
 // -----------------------------------------------------------------------------
@@ -89,8 +92,8 @@ static void setMode(Mode m, bool persist = true) {
 }
 
 static void nextMode() {
-  // Cycle among non-off modes: warm white → … → breathe → warm white
-  Mode next = static_cast<Mode>((lastNonOffMode % (MODE_COUNT - 1)) + 1);
+  // Cycle non-off modes: warm white → … → halloween → warm white
+  Mode next;
   if (currentMode == MODE_OFF) {
     next = lastNonOffMode;
   } else {
@@ -153,11 +156,6 @@ static void handleButton() {
 // -----------------------------------------------------------------------------
 // Animations (non-blocking; call FastLED.show() when frame updates)
 // -----------------------------------------------------------------------------
-static void renderOff() {
-  fill_solid(leds, NUM_LEDS, CRGB::Black);
-  FastLED.show();
-}
-
 static void renderWarmWhite() {
   fill_solid(leds, NUM_LEDS,
              CRGB(WARM_WHITE_R, WARM_WHITE_G, WARM_WHITE_B));
@@ -231,6 +229,68 @@ static void renderBreathe(uint32_t now) {
   FastLED.show();
 }
 
+// Candy-cane red/green chase with occasional white twinkles
+static void renderChristmas(uint32_t now) {
+  if (lastAnimMs != 0 && (now - lastAnimMs) < CHRISTMAS_SPEED_MS) {
+    return;
+  }
+  lastAnimMs = now;
+
+  const CRGB red(XMAS_RED_R, XMAS_RED_G, XMAS_RED_B);
+  const CRGB green(XMAS_GREEN_R, XMAS_GREEN_G, XMAS_GREEN_B);
+  const uint8_t band = 4;
+  for (int i = 0; i < NUM_LEDS; i++) {
+    const int phase = (i + static_cast<int>(chasePos)) / band;
+    leds[i] = (phase & 1) ? red : green;
+  }
+
+  // Sparse white sparkles on top
+  const int sparks = max(1, NUM_LEDS / 50);
+  for (int s = 0; s < sparks; s++) {
+    if (random8() < 60) {
+      leds[random16(NUM_LEDS)] =
+          CRGB(XMAS_WHITE_R, XMAS_WHITE_G, XMAS_WHITE_B);
+    }
+  }
+
+  chasePos = (chasePos + 1) % (band * 2);
+  FastLED.show();
+}
+
+// Orange/purple chase with flicker and occasional green accents
+static void renderHalloween(uint32_t now) {
+  if (lastAnimMs != 0 && (now - lastAnimMs) < HALLOWEEN_SPEED_MS) {
+    return;
+  }
+  lastAnimMs = now;
+
+  const CRGB orange(HALLOWEEN_ORANGE_R, HALLOWEEN_ORANGE_G,
+                    HALLOWEEN_ORANGE_B);
+  const CRGB purple(HALLOWEEN_PURPLE_R, HALLOWEEN_PURPLE_G,
+                    HALLOWEEN_PURPLE_B);
+  const CRGB green(HALLOWEEN_GREEN_R, HALLOWEEN_GREEN_G, HALLOWEEN_GREEN_B);
+  const uint8_t band = 5;
+
+  for (int i = 0; i < NUM_LEDS; i++) {
+    const int phase = (i + static_cast<int>(chasePos)) / band;
+    CRGB c = (phase & 1) ? orange : purple;
+    // Candle-style flicker
+    c.nscale8(180 + random8(76));
+    leds[i] = c;
+  }
+
+  // Occasional green accent sparks
+  if (random8() < 40) {
+    const int n = max(1, NUM_LEDS / 80);
+    for (int s = 0; s < n; s++) {
+      leds[random16(NUM_LEDS)] = green;
+    }
+  }
+
+  chasePos = (chasePos + 1) % (band * 2);
+  FastLED.show();
+}
+
 static void renderFrame() {
   const uint32_t now = millis();
   switch (currentMode) {
@@ -260,6 +320,12 @@ static void renderFrame() {
       break;
     case MODE_BREATHE:
       renderBreathe(now);
+      break;
+    case MODE_CHRISTMAS:
+      renderChristmas(now);
+      break;
+    case MODE_HALLOWEEN:
+      renderHalloween(now);
       break;
     default:
       break;

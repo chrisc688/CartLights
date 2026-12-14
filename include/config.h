@@ -34,8 +34,31 @@
 #define SOLID_COLOR_G     120
 #define SOLID_COLOR_B     255
 
+// --- Holiday colors -----------------------------------------------------------
+#define XMAS_RED_R        255
+#define XMAS_RED_G        0
+#define XMAS_RED_B        0
+#define XMAS_GREEN_R      0
+#define XMAS_GREEN_G      180
+#define XMAS_GREEN_B      40
+#define XMAS_WHITE_R      255
+#define XMAS_WHITE_G      255
+#define XMAS_WHITE_B      240
+
+#define HALLOWEEN_ORANGE_R  255
+#define HALLOWEEN_ORANGE_G  70
+#define HALLOWEEN_ORANGE_B  0
+#define HALLOWEEN_PURPLE_R  140
+#define HALLOWEEN_PURPLE_G  0
+#define HALLOWEEN_PURPLE_B  255
+#define HALLOWEEN_GREEN_R   0
+#define HALLOWEEN_GREEN_G   200
+#define HALLOWEEN_GREEN_B   40
+
 // --- Animation timing (ms) ----------------------------------------------------
 #define RAINBOW_SPEED_MS  20
 #define CHASE_SPEED_MS    40
 #define TWINKLE_SPEED_MS  50
 #define BREATHE_SPEED_MS  15
+#define CHRISTMAS_SPEED_MS  45
+#define HALLOWEEN_SPEED_MS  35

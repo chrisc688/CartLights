@@ -103,10 +103,14 @@ All pins, counts, colors, timing, and power limits live in **`include/config.h`*
 | 4 | **Color Chase** | Moving chase with fading trail |
 | 5 | **Twinkle** | Random sparkles on a fading field |
 | 6 | **Breathe / Pulse** | Hue-shifting brightness pulse |
+| 7 | **Christmas** | Red/green candy-cane chase with white twinkles |
+| 8 | **Halloween** | Orange/purple chase with flicker and green accents |
+
+Holiday colors and speeds are editable in `include/config.h`.
 
 ### Button behavior
 
-- **Short press** — next mode (cycles Warm White → Solid → Rainbow → Chase → Twinkle → Breathe → Warm White …).
+- **Short press** — next mode (Warm White → Solid → Rainbow → Chase → Twinkle → Breathe → Christmas → Halloween → Warm White …).
 - **Long press (~1 s)** — Off from any mode.
 - **Press from Off** — resume the last non-off mode.
 - Last mode (and last non-off mode) are stored in **NVS** via ESP32 `Preferences`, so they survive power cycles.
@@ -226,6 +230,6 @@ src/main.cpp        # button, modes, NVS, animations
 
 1. **Board** — locked to ELEGOO ESP-32 (WROOM-32, `esp32dev`) unless you change hardware.
 2. **GPIO pins** — 16 (data) / 17 (button) verified free on this layout; remap in `config.h` only if those headers are already used.
-3. **Mode list / solid colors** — keep the seven modes above, or swap hues/effects?
+3. **Mode list / solid colors** — keep the nine modes above (incl. holidays), or swap hues/effects?
 4. **Power supply** — amperage and injection along 5 m (firmware budget default **4 A**; raise only if the PSU and wiring can support it).
 5. **Level shifter** — skip until the strip misbehaves on 3.3 V data, or install a 74AHCT125 from the start for reliability.
